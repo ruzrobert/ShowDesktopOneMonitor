@@ -30,9 +30,13 @@ namespace ShowDesktopOneMonitor
 
         private AppSettings _settings;
         private bool _disposed;
+        private readonly bool _elevatedLaunch;
 
         public MainAppContext()
         {
+            _elevatedLaunch = Environment.GetCommandLineArgs()
+                .Any(a => string.Equals(a, "--elevated", StringComparison.OrdinalIgnoreCase));
+
             _settings = SettingsStore.Load();
 
             // The registry Run key is the startup truth at launch: the
@@ -40,13 +44,18 @@ namespace ShowDesktopOneMonitor
             // does not exist yet. Without this sync, the first launch
             // would overwrite the installer's Run value from the default
             // false in settings and silently disable start-with-Windows.
-            try
+            // In administrator mode the scheduled task owns startup and
+            // the Run key stays off, so it is not synced in that mode.
+            if (!_settings.RunAsAdministrator)
             {
-                _settings.StartWithWindows = StartupManager.IsEnabled();
-            }
-            catch
-            {
-                // Keep the settings value if the registry cannot be read.
+                try
+                {
+                    _settings.StartWithWindows = StartupManager.IsEnabled();
+                }
+                catch
+                {
+                    // Keep the settings value if the registry cannot be read.
+                }
             }
 
             Application.ThreadException += OnThreadException;
@@ -74,6 +83,48 @@ namespace ShowDesktopOneMonitor
             SystemEvents.SessionSwitch += OnSessionSwitch;
 
             ApplySettings(_settings, showErrors: true);
+
+            // Administrator mode startup handoff: a non-elevated launch
+            // (double-click or Run key leftovers) relaunches elevated
+            // once; the elevated instance creates/refreshes the logon
+            // task and runs from then on. Declined UAC reverts the
+            // setting instead of looping prompts at every launch.
+            if (_settings.RunAsAdministrator && !Program.IsRunningElevated())
+            {
+                if (TryRelaunchElevated())
+                {
+                    _trayIcon.Visible = false;
+                    Application.Exit();
+                }
+                else
+                {
+                    _settings.RunAsAdministrator = false;
+                    try
+                    {
+                        SettingsStore.Save(_settings);
+                        StartupManager.SetEnabled(_settings.StartWithWindows);
+                    }
+                    catch (Exception ex)
+                    {
+                        LogError(ex, "Reverting administrator mode after declined UAC");
+                    }
+                    ShowTrayBalloon(
+                        "Administrator mode needs your permission (UAC). It was turned back off.",
+                        ToolTipIcon.Warning);
+                }
+            }
+
+            if (_elevatedLaunch && !_settings.UseWinDOverride)
+            {
+                // The non-elevated parent may still hold the hotkey for a
+                // moment during handoff. Retry registration on the UI
+                // thread shortly after startup.
+                Task.Delay(1500).ContinueWith(_ =>
+                {
+                    try { _hotKeys.QueueRecover(); }
+                    catch { /* instance may have exited already */ }
+                });
+            }
         }
 
         private static Icon LoadAppIcon()
@@ -104,6 +155,18 @@ namespace ShowDesktopOneMonitor
             };
             startupItem.Click += (s, e) =>
             {
+                if (_settings.RunAsAdministrator)
+                {
+                    // The scheduled task owns startup in this mode. The
+                    // Run key must stay off or two instances would run.
+                    startupItem.Checked = true;
+                    ShowTrayBalloon(
+                        "Startup is handled by the administrator logon task. " +
+                        "Turn off \"Always run as administrator\" in Settings to change this.",
+                        ToolTipIcon.Info);
+                    return;
+                }
+
                 try
                 {
                     bool enabled = startupItem.Checked;
@@ -136,7 +199,12 @@ namespace ShowDesktopOneMonitor
 
         private void ApplySettings(AppSettings settings, bool showErrors)
         {
+            bool wasAdminMode = _settings.RunAsAdministrator;
+            bool nowAdminMode = settings.RunAsAdministrator;
+
             _settings = settings;
+            if (nowAdminMode)
+                _settings.StartWithWindows = true;
 
             try
             {
@@ -149,11 +217,70 @@ namespace ShowDesktopOneMonitor
 
             try
             {
-                StartupManager.SetEnabled(_settings.StartWithWindows);
+                if (nowAdminMode)
+                {
+                    // The scheduled task owns startup in this mode; the
+                    // Run key stays off so only one instance starts.
+                    StartupManager.SetEnabled(false);
+
+                    if (Program.IsRunningElevated())
+                    {
+                        string exePath = Environment.ProcessPath ?? string.Empty;
+                        if (exePath.Length > 0 && !AdminTaskManager.Create(exePath))
+                        {
+                            LogError(new InvalidOperationException(
+                                "schtasks could not create the administrator logon task."),
+                                "Creating the administrator logon task");
+                        }
+                    }
+                    else if (!wasAdminMode)
+                    {
+                        // Just enabled from Settings in a non-elevated
+                        // instance: relaunch elevated (one UAC consent).
+                        // The elevated instance creates the task.
+                        if (TryRelaunchElevated())
+                        {
+                            BeginExitToRelaunch();
+                            return;
+                        }
+
+                        _settings.RunAsAdministrator = false;
+                        SettingsStore.Save(_settings);
+                        StartupManager.SetEnabled(_settings.StartWithWindows);
+                        if (showErrors)
+                        {
+                            ShowTrayBalloon(
+                                "Administrator mode needs your permission (UAC). It was turned back off.",
+                                ToolTipIcon.Warning);
+                        }
+                    }
+                    // wasAdminMode && nowAdminMode && not elevated is the
+                    // plain startup path; the constructor relaunches.
+                }
+                else if (wasAdminMode)
+                {
+                    if (!AdminTaskManager.Delete())
+                    {
+                        LogError(new InvalidOperationException(
+                            "schtasks could not delete the administrator logon task."),
+                            "Deleting the administrator logon task");
+                    }
+                    StartupManager.SetEnabled(_settings.StartWithWindows);
+                    if (showErrors && Program.IsRunningElevated())
+                    {
+                        ShowTrayBalloon(
+                            "Administrator mode is off. Restart the app to run without administrator rights.",
+                            ToolTipIcon.Info);
+                    }
+                }
+                else
+                {
+                    StartupManager.SetEnabled(_settings.StartWithWindows);
+                }
             }
             catch (Exception ex)
             {
-                LogError(ex, "Updating the Start with Windows setting");
+                LogError(ex, "Updating the startup / administrator settings");
             }
 
             _hotKeys.RegistrationEnabled = !_settings.UseWinDOverride;
@@ -185,6 +312,36 @@ namespace ShowDesktopOneMonitor
                         "Registering the shortcut");
                 }
             }
+        }
+
+        private bool TryRelaunchElevated()
+        {
+            try
+            {
+                string? exePath = Environment.ProcessPath;
+                if (string.IsNullOrEmpty(exePath))
+                    return false;
+
+                var startInfo = new ProcessStartInfo(exePath)
+                {
+                    Arguments = "--elevated",
+                    Verb = "runas",
+                    UseShellExecute = true,
+                };
+                using Process? process = Process.Start(startInfo);
+                return process != null;
+            }
+            catch
+            {
+                // UAC declined or unavailable: caller reverts the setting.
+                return false;
+            }
+        }
+
+        private void BeginExitToRelaunch()
+        {
+            _trayIcon.Visible = false;
+            Application.Exit();
         }
 
         private void ToggleFromCursor()

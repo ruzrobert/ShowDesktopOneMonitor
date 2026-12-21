@@ -4,7 +4,7 @@
 ; self-contained single-file publish in ..\publish\ShowDesktopOneMonitor.exe
 
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.1.0"
 #endif
 
 #define AppName "Show Desktop on One Monitor"
@@ -21,6 +21,10 @@ AppUpdatesURL=https://github.com/DetectiveLon/ShowDesktopOneMonitor/releases
 ; Per-user install: no administrator rights needed (upstream issue #2).
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\ShowDesktopOneMonitor
+; The directory page stays enabled: the user can choose a different
+; install folder during setup. The default is per-user (no admin
+; needed to install into it).
+DisableDirPage=no
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
@@ -40,6 +44,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 Name: "startup"; Description: "Start with Windows at logon"; GroupDescription: "Startup:"; Flags: unchecked
+Name: "admintask"; Description: "Always run as administrator (creates a scheduled task at logon; asks once with UAC during setup)"; GroupDescription: "Startup:"; Flags: unchecked
 
 [Files]
 Source: "..\publish\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
@@ -66,14 +71,67 @@ begin
   Exec('taskkill.exe', '/IM "{#AppExeName}" /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
+function AdminTaskExists: Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec('schtasks.exe', '/Query /TN "ShowDesktopOneMonitor"', '',
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+procedure CreateAdminTask;
+var
+  Params: String;
+  ResultCode: Integer;
+begin
+  Params := '/Create /TN "ShowDesktopOneMonitor" ' +
+    '/TR "\"' + ExpandConstant('{app}\{#AppExeName}') + '\"" ' +
+    '/SC ONLOGON /RL HIGHEST /IT /F';
+  ShellExec('runas', 'schtasks.exe', Params, '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode);
+end;
+
+procedure DeleteAdminTask;
+var
+  ResultCode: Integer;
+begin
+  if AdminTaskExists then
+    ShellExec('runas', 'schtasks.exe',
+      '/Delete /TN "ShowDesktopOneMonitor" /F', '', SW_HIDE,
+      ewWaitUntilTerminated, ResultCode);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
     StopRunningApp;
+
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('admintask') then
+  begin
+    { One UAC consent during setup creates the highest-privileges
+      logon task. The per-user Run key must stay off in this mode so
+      only the elevated instance starts (see the app Settings). }
+    CreateAdminTask;
+    RegDeleteValue(HKEY_CURRENT_USER,
+      'Software\Microsoft\Windows\CurrentVersion\Run',
+      'ShowDesktopOneMonitor');
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
+  begin
     StopRunningApp;
+    DeleteAdminTask;
+  end;
+
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
+  begin
+    if MsgBox('Remove the app data too (settings and error log in ' +
+        ExpandConstant('{localappdata}\ShowDesktopOneMonitor') + ')?',
+        mbConfirmation, MB_YESNO) = IDYES then
+      DelTree(ExpandConstant('{localappdata}\ShowDesktopOneMonitor'),
+        True, True, True);
+  end;
 end;

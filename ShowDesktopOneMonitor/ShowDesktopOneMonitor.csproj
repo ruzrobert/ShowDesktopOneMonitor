@@ -8,9 +8,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>ShowDesktopOneMonitor</RootNamespace>
     <AssemblyName>ShowDesktopOneMonitor</AssemblyName>
-    <Version>2.0.0</Version>
-    <AssemblyVersion>2.0.0.0</AssemblyVersion>
-    <FileVersion>2.0.0.0</FileVersion>
+    <Version>2.1.0</Version>
+    <AssemblyVersion>2.1.0.0</AssemblyVersion>
+    <FileVersion>2.1.0.0</FileVersion>
     <Product>Show Desktop on One Monitor</Product>
     <Description>Show the desktop (minimize or restore windows) only on the monitor where the cursor is.</Description>
     <Authors>DetectiveLon (fork of ruzrobert/ShowDesktopOneMonitor)</Authors>

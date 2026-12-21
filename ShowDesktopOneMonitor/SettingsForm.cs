@@ -18,6 +18,7 @@ namespace ShowDesktopOneMonitor
         private readonly Button _captureButton;
         private readonly Label _currentLabel;
         private readonly CheckBox _startupCheck;
+        private readonly CheckBox _adminCheck;
         private bool _capturing;
         private Keys _customKey = Keys.D1;
         private KeyModifiers _customModifiers = KeyModifiers.Alt;
@@ -31,7 +32,7 @@ namespace ShowDesktopOneMonitor
             MaximizeBox = false;
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new System.Drawing.Size(460, 330);
+            ClientSize = new System.Drawing.Size(460, 364);
             KeyPreview = true;
 
             var title = new Label
@@ -99,13 +100,23 @@ namespace ShowDesktopOneMonitor
             };
             Controls.Add(_startupCheck);
 
+            _adminCheck = new CheckBox
+            {
+                Text = "Always run as administrator (scheduled task at logon, asks once)",
+                Location = new System.Drawing.Point(16, 216),
+                Size = new System.Drawing.Size(428, 24),
+                Checked = current.RunAsAdministrator,
+            };
+            Controls.Add(_adminCheck);
+
             var note = new Label
             {
-                Text = "Administrator rights are not needed. Only windows of programs " +
-                       "that run as administrator cannot be minimized unless you also " +
-                       "start this app as administrator (right-click the shortcut, " +
-                       "\"Run as administrator\").",
-                Location = new System.Drawing.Point(16, 216),
+                Text = "Administrator rights are not needed for normal windows. Enable " +
+                       "the option above only if you need to show the desktop on " +
+                       "programs that run as administrator. The first enable asks " +
+                       "once (UAC) and creates a logon task; later logons start " +
+                       "elevated with no prompt. Disabling removes the task.",
+                Location = new System.Drawing.Point(16, 246),
                 Size = new System.Drawing.Size(428, 56),
                 AutoSize = false,
             };
@@ -115,7 +126,7 @@ namespace ShowDesktopOneMonitor
             {
                 Text = "Save",
                 DialogResult = DialogResult.None,
-                Location = new System.Drawing.Point(268, 288),
+                Location = new System.Drawing.Point(268, 322),
                 Size = new System.Drawing.Size(84, 30),
             };
             saveButton.Click += (s, e) =>
@@ -130,7 +141,7 @@ namespace ShowDesktopOneMonitor
             var cancelButton = new Button
             {
                 Text = "Cancel",
-                Location = new System.Drawing.Point(360, 288),
+                Location = new System.Drawing.Point(360, 322),
                 Size = new System.Drawing.Size(84, 30),
             };
             cancelButton.Click += (s, e) =>
@@ -176,6 +187,7 @@ namespace ShowDesktopOneMonitor
             var settings = new AppSettings
             {
                 StartWithWindows = _startupCheck.Checked,
+                RunAsAdministrator = _adminCheck.Checked,
             };
 
             switch (_presetBox.SelectedIndex)
@@ -216,7 +228,11 @@ namespace ShowDesktopOneMonitor
                 return;
             }
 
-            var probe = new AppSettings { StartWithWindows = _startupCheck.Checked };
+            var probe = new AppSettings
+            {
+                StartWithWindows = _startupCheck.Checked,
+                RunAsAdministrator = _adminCheck.Checked,
+            };
             switch (_presetBox.SelectedIndex)
             {
                 case 1:

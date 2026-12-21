@@ -179,6 +179,28 @@ public class WindowClassifierTests
     }
 }
 
+public class AdminTaskTests
+{
+    [Fact]
+    public void CreateArgumentsQuotePathWithSpacesAndUseHighestLevel()
+    {
+        var args = AdminTaskManager.BuildCreateArguments(
+            @"C:\Program Files\Show Desktop\ShowDesktopOneMonitor.exe");
+        Assert.Contains("\"C:\\Program Files\\Show Desktop\\ShowDesktopOneMonitor.exe\"", args);
+        Assert.Contains(AdminTaskManager.TaskName, args);
+        Assert.Contains("HIGHEST", args);
+        Assert.Contains("ONLOGON", args);
+    }
+
+    [Fact]
+    public void DeleteArgumentsTargetTheTaskByName()
+    {
+        var args = AdminTaskManager.BuildDeleteArguments();
+        Assert.Contains("/Delete", args);
+        Assert.Contains(AdminTaskManager.TaskName, args);
+    }
+}
+
 public class SettingsStoreTests
 {
     [Fact]

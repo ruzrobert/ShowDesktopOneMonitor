@@ -28,6 +28,13 @@ namespace ShowDesktopOneMonitor
         /// <summary>Start at user logon via the per-user Run key (upstream issue #19).</summary>
         public bool StartWithWindows { get; set; }
 
+        /// <summary>
+        /// Always run as administrator through a highest-privileges
+        /// scheduled task at logon. One UAC consent creates the task;
+        /// no prompt appears at later logons.
+        /// </summary>
+        public bool RunAsAdministrator { get; set; }
+
         public static AppSettings Default => new AppSettings();
 
         [System.Text.Json.Serialization.JsonIgnore]

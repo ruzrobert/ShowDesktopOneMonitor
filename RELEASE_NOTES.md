@@ -1,31 +1,28 @@
 ## Show Desktop on One Monitor [[VERSION]]
 
-A maintained fork of [ruzrobert/ShowDesktopOneMonitor](https://github.com/ruzrobert/ShowDesktopOneMonitor), rebuilt on .NET 8 because the original .NET Framework project no longer builds on modern machines. The app now ships as a self-contained single exe: no runtime install and no administrator rights needed.
+### New in this release
 
-### Fixes
+- **Always run as administrator (opt-in):** a new Settings checkbox. Enabling it relaunches the app elevated with one UAC consent and creates a "Run with highest privileges" scheduled task at logon, so the app starts elevated at every logon with no further prompts and can show the desktop on elevated programs too. Disabling it removes the task and the Run key stays off while admin mode is on, so only one instance ever starts. The installer also offers this as an optional during-setup choice (one UAC prompt while installing). Declining the UAC prompt simply turns the setting back off.
+- **Installer now asks about your data on uninstall:** uninstalling removes the program files, shortcuts, startup entries, and the administrator task if present, then asks whether to also delete settings and the error log from `%LocalAppData%\ShowDesktopOneMonitor`. Silent uninstalls keep the data.
 
-- **Crash on monitor change (upstream #22, and the reported screenshot crash):** the monitor index was cached and used to index an array, which threw `IndexOutOfRangeException` when displays changed or the cursor was on a monitor missing from the cached list. Screens are now resolved fresh on every press, previous state is keyed by monitor device name, and any bad window is skipped instead of crashing the app. Unhandled errors no longer show the localized Windows crash dialog; they are logged in English to `%LocalAppData%\ShowDesktopOneMonitor\error.log`.
-- **Shortcut degraded to plain Shift+D after Win+L (#20):** the default shortcut now uses `RegisterHotKey` with no hand-tracked modifier state, resets hook state on unlock, and re-registers after unlock for the Win+D mode.
-- **Desktop did not show when a window had a modal prompt open (#21):** windows disabled by a modal dialog are enumerated again and the modal prompt itself is minimized. Windows refuses to minimize the prompt's owner (even native Win+D leaves that owner on screen), so the owner stays put; verified live on Windows 11 that the prompt minimizes and restores with the toggle.
-- **Odd Alt+Tab after showing the desktop (#17):** after minimizing, activation is handed to the desktop on that monitor, so Alt+Tab starts from the desktop as expected.
-- **Administrator rights (#2):** no longer required. The app runs as the invoking user with an `asInvoker` manifest. Windows of programs running elevated still cannot be minimized unless this app is also started as administrator.
-- **Start with Windows on Windows 11 (#19):** replaced the old Task Scheduler instructions with a built-in per-user Run key setting, enabled from Settings or the tray menu. No scheduled task and no elevation needed.
+### Fixes and hardening since v2.0.0
 
-### New
-
-- **Configurable shortcut (#1, #15, #18):** Settings let you pick Win+Shift+D (default), Win+D (override, optional and off by default), Alt+1, Ctrl+Shift+D, or a custom combination such as a touchpad gesture binding.
-- **Installer (#7, #15):** an Inno Setup installer is attached below, alongside the portable zip.
-- **Tray menu:** manual "Show desktop on current monitor", Settings, Start with Windows toggle, and Exit. Double-clicking the tray icon opens Settings.
-- **Single instance:** starting the app twice no longer registers the shortcut twice.
-- **Settings file:** `%LocalAppData%\ShowDesktopOneMonitor\settings.json`. A corrupt file falls back to defaults instead of breaking startup. Settings from v1 (the old .NET Framework user settings) are not migrated; the defaults match v1.
+- First launch after installing with the startup option no longer deletes the installer's startup entry: the app now treats the registry Run key as the startup truth on launch.
+- Unlock recovery (the Win+L case from upstream #20) now re-registers the hotkey on the UI thread that owns the hotkey window instead of a thread-pool thread.
+- The Win+D hook no longer runs the whole toggle inline; it queues it to the UI thread so Windows cannot time the hook out and leak the Win key into the Start menu.
+- A failed shortcut registration no longer resurrects a stale shortcut after unlock; recovery retries the configured one.
+- Fixed a broken DWM cloaked-window check inherited from the original code (wrong buffer size meant windows on other virtual desktops were not filtered).
+- Desktop-focus fallbacks now match the correct monitor on multi-monitor setups and verify the desktop actually took foreground.
+- Custom shortcut capture now explains when a bare key needs a modifier instead of silently changing it on save.
 
 ### Downloads
 
-- `ShowDesktopOneMonitor-Setup-v[[VERSION]].exe` — installer (per-user, no admin needed), with optional desktop shortcut and start-with-Windows options.
+- `ShowDesktopOneMonitor-Setup-v[[VERSION]].exe` — installer (per-user, no admin needed to install). You can choose the install folder during setup; optional desktop shortcut, start-with-Windows, and administrator-task options.
 - `ShowDesktopOneMonitor-v[[VERSION]]-win-x64.zip` — portable version. Extract anywhere and run the exe.
 
 ### Notes
 
-- The Win+D override mode uses a low-level keyboard hook and is only installed when you select it in Settings.
-- The taskbar "show desktop" button still minimizes all monitors; Windows does not offer a per-monitor hook for it. The tray menu item and shortcut cover that case.
+- Administrator mode is off by default. Normal windows never need it.
+- The taskbar "show desktop" button still minimizes all monitors; Windows does not offer a per-monitor hook for it.
 - GPL-3.0, same as upstream. Original project and the FrigoTab window-enumeration core credited in the README.
+- For the full list of upstream bug fixes (crash on monitor change, modal prompts, Shift+D after unlock, Windows 11 startup, Alt+Tab focus, admin rights, configurable shortcut, installer), see the v2.0.0 release notes.

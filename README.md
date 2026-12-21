@@ -26,8 +26,12 @@ configurable shortcut and installer.
 - Survives monitor changes, disconnects, and Win+L lock/unlock.
 - **No administrator rights needed.** The app runs as your user. Only
   windows belonging to programs that run as administrator cannot be
-  minimized unless you also start this app as administrator
-  (right-click the shortcut, "Run as administrator").
+  minimized by a normal launch. If you need those too, enable
+  **"Always run as administrator"** in Settings: it asks once (UAC),
+  then creates a scheduled task that starts the app elevated at every
+  logon with no further prompts. Disabling it removes the task.
+  (A manifest demanding admin on every launch would prompt at every
+  single start, which is why v1's approach was removed.)
 - **Start with Windows** is a built-in setting (Settings dialog or tray
   menu). It uses the per-user Run key at logon, so it works on
   Windows 11 with no Task Scheduler setup.
@@ -45,8 +49,13 @@ is self-contained.
 
 - **Installer:** download `ShowDesktopOneMonitor-Setup-<version>.exe` from
   the [releases page](https://github.com/DetectiveLon/ShowDesktopOneMonitor/releases).
-  It installs per-user (no admin) and offers optional desktop shortcut and
-  start-with-Windows options.
+  It installs per-user (no admin needed); setup lets you choose the install
+  folder (default `%LocalAppData%\Programs\ShowDesktopOneMonitor`) and
+  offers optional desktop shortcut, start-with-Windows, and
+  always-run-as-administrator (logon task, one UAC prompt during setup)
+  options. Uninstalling removes the program files, shortcuts, the startup
+  entries, and the administrator task if one was created, and asks whether
+  to also delete your settings and error log.
 - **Portable:** download the zip, extract it anywhere, run
   `ShowDesktopOneMonitor.exe`.
 
@@ -81,7 +90,9 @@ the defaults are the same as v1.
   the monitor whose windows you want to toggle (the monitor under the
   cursor is the one that acts), and check the tray warning described above.
 - **An elevated (administrator) window does not minimize:** expected
-  without elevation, see the administrator note above.
+  without elevation. Enable "Always run as administrator" in Settings
+  (one UAC prompt, then a logon task handles it), or start the app
+  manually with right-click, "Run as administrator".
 - **Something crashed:** check
   `%LocalAppData%\ShowDesktopOneMonitor\error.log`.
 - **The taskbar show-desktop button still affects all monitors:** Windows
@@ -126,7 +137,8 @@ notes in `RELEASE_NOTES.md`.
 - #17 Alt+Tab picked the wrong window: desktop receives activation after
   minimizing.
 - #2 administrator rights: removed; `asInvoker` manifest, documented
-  elevation limitation.
+  elevation limitation. v2.1 adds the opt-in always-admin logon task
+  for users who need elevated windows too.
 - #1, #15, #18 configurable shortcut / Win+D: Settings dialog with presets
   and a custom capture. Win+D is optional and off by default.
 - #7, #15 installer: Inno Setup installer plus portable zip.
