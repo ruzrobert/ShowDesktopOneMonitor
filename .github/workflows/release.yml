@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Verify tag matches project version
+        shell: pwsh
+        run: |
+          [xml]$projectXml = Get-Content -LiteralPath "ShowDesktopOneMonitor/ShowDesktopOneMonitor.csproj" -Raw
+          $projectVersion = $projectXml.Project.PropertyGroup.Version | Select-Object -First 1
+          $tagVersion = "${{ github.ref_name }}" -replace '^v', ''
+          if ($tagVersion -ne $projectVersion) {
+            throw "Tag ${{ github.ref_name }} does not match project version $projectVersion. Bump the Version in the csproj or retag."
+          }
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build, test, zip and installer
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Prepare release notes for this tag
+        shell: pwsh
+        run: |
+          $notes = Get-Content -LiteralPath "RELEASE_NOTES.md" -Raw
+          $notes = $notes -replace [regex]::Escape("[[VERSION]]"), "${{ github.ref_name }}"
+          Set-Content -LiteralPath "release-notes.generated.md" -Value $notes -Encoding utf8
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Show Desktop on One Monitor ${{ github.ref_name }}
+          body_path: release-notes.generated.md
+          files: |
+            dist/*.zip
+            Output/*.exe

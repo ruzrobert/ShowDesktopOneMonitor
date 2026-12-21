@@ -1,31 +1,53 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 15
-VisualStudioVersion = 15.0.28307.421
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShowDesktopOneMonitor", "ShowDesktopOneMonitor\ShowDesktopOneMonitor.csproj", "{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShowDesktopOneMonitor", "ShowDesktopOneMonitor\ShowDesktopOneMonitor.csproj", "{F77D543F-32DA-49AD-9063-A84F28F8F057}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ShowDesktopOneMonitor.Tests", "tests\ShowDesktopOneMonitor.Tests\ShowDesktopOneMonitor.Tests.csproj", "{BE675674-8100-4080-8515-6EA744C6821E}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
 		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Debug|x64.ActiveCfg = Debug|x64
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Debug|x64.Build.0 = Debug|x64
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Release|Any CPU.Build.0 = Release|Any CPU
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Release|x64.ActiveCfg = Release|x64
-		{66306A9A-9CB5-41AF-88CE-4F997C75D8B6}.Release|x64.Build.0 = Release|x64
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|x64.Build.0 = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Debug|x86.Build.0 = Debug|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|x64.ActiveCfg = Release|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|x64.Build.0 = Release|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|x86.ActiveCfg = Release|Any CPU
+		{F77D543F-32DA-49AD-9063-A84F28F8F057}.Release|x86.Build.0 = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|x64.Build.0 = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Debug|x86.Build.0 = Debug|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|x64.ActiveCfg = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|x64.Build.0 = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|x86.ActiveCfg = Release|Any CPU
+		{BE675674-8100-4080-8515-6EA744C6821E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
-	GlobalSection(ExtensibilityGlobals) = postSolution
-		SolutionGuid = {9605FB38-A561-4A75-BEB0-B0ABAE30A01C}
+	GlobalSection(NestedProjects) = preSolution
+		{BE675674-8100-4080-8515-6EA744C6821E} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
