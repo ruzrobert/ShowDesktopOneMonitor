@@ -9,6 +9,11 @@ rebuilt on .NET 8 and published as a self-contained single exe.
 It fixes every open upstream bug report and adds the long-requested
 configurable shortcut and installer.
 
+*Per-monitor show desktop for Windows 11 and Windows 10: a Win+D that
+only affects the current monitor. Also described as show desktop on one
+screen, minimize windows on the current monitor only, or multi-monitor
+show desktop.*
+
 ## Features
 
 - Press the shortcut to minimize every window on the cursor's monitor.
