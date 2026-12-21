@@ -3,11 +3,11 @@
 Show the desktop (minimize or restore windows) **only on the monitor where
 your cursor is**, the same way Win+D works, but per monitor.
 
-This is a maintained fork of
-[ruzrobert/ShowDesktopOneMonitor](https://github.com/ruzrobert/ShowDesktopOneMonitor),
-rebuilt on .NET 8 and published as a self-contained single exe.
-It fixes every open upstream bug report and adds the long-requested
-configurable shortcut and installer.
+This project began as a maintained fork of
+[ruzrobert/ShowDesktopOneMonitor](https://github.com/ruzrobert/ShowDesktopOneMonitor)
+and is now the standalone continuation of it, rebuilt on .NET 8 and
+published as a self-contained single exe. It fixes every open upstream
+bug report and adds the long-requested configurable shortcut and installer.
 
 *Per-monitor show desktop for Windows 11 and Windows 10: a Win+D that
 only affects the current monitor. Also described as show desktop on one
@@ -154,7 +154,7 @@ notes in `RELEASE_NOTES.md`.
 
 Original project by Robert Ruzin (ruzrobert), 2019. The window enumeration
 core is @FrigoCoder's FrigoTab code, which lists windows the way Alt+Tab
-does. This fork is maintained by DetectiveLon.
+does. The standalone continuation is maintained by DetectiveLon.
 
 ## License
 
