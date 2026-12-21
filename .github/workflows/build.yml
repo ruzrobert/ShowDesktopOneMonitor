@@ -1,0 +1,31 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore
+        run: dotnet restore ShowDesktopOneMonitor.sln
+
+      - name: Test
+        run: dotnet test ShowDesktopOneMonitor.sln -c Release --no-restore
+
+      - name: Publish
+        run: >
+          dotnet publish ShowDesktopOneMonitor/ShowDesktopOneMonitor.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish

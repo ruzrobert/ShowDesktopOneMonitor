@@ -323,6 +323,12 @@ ASALocalRun/
 # MSBuild Binary and Structured Log
 *.binlog
 
+# Release build.ps1 artifacts
+dist/
+Output/
+publish/
+release-notes.generated.md
+
 # NVidia Nsight GPU debugger configuration file
 *.nvuser
 

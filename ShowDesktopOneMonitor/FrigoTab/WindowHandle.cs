@@ -32,13 +32,17 @@ namespace FrigoTab {
         public static bool operator == (WindowHandle h1, WindowHandle h2) => h1.handle == h2.handle;
         public static bool operator != (WindowHandle h1, WindowHandle h2) => h1.handle != h2.handle;
 
+        public bool IsValidWindow () => handle != IntPtr.Zero && IsWindow(this);
+        public bool IsMinimizedWindow () => GetWindowStyles().HasFlag(WindowStyles.Minimize);
+        public bool IsVisibleWindow () => GetWindowStyles().HasFlag(WindowStyles.Visible);
+
         [DllImport("user32.dll")]
         public static extern WindowHandle GetForegroundWindow ();
 
         private readonly IntPtr handle;
 
         public WindowHandle (IntPtr handle) => this.handle = handle;
-        public override bool Equals (object obj) => obj != null && GetType() == obj.GetType() && handle == ((WindowHandle) obj).handle;
+        public override bool Equals (object? obj) => obj is WindowHandle other && handle == other.handle;
         public override int GetHashCode () => handle.GetHashCode();
         public Screen GetScreen () => Screen.FromHandle(handle);
         public WindowStyles GetWindowStyles () => (WindowStyles) GetWindowLongPtr(this, WindowLong.Style);
@@ -55,13 +59,13 @@ namespace FrigoTab {
         }
         public void SetMinimizeWindow ()
         {
-            if (GetWindowStyles().HasFlag(WindowStyles.Visible)) {
-                ShowWindow(this, ShowWindowCommand.ShowMinimized);
+            if (IsValidWindow() && IsVisibleWindow() && !IsMinimizedWindow()) {
+                ShowWindow(this, ShowWindowCommand.Minimize);
             }
         }
         public void SetRestoreWindow ()
         {
-            if (GetWindowStyles().HasFlag(WindowStyles.Minimize)) {
+            if (IsValidWindow() && IsMinimizedWindow()) {
                 ShowWindow(this, ShowWindowCommand.Restore);
             }
         }
@@ -82,7 +86,11 @@ namespace FrigoTab {
                     GetWindowRect(this, out Rect rect);
                     return rect;
                 default:
-                    throw new ArgumentException();
+                    // Hidden or otherwise unusual states used to throw here
+                    // and crash the app. Fall back to the current rect.
+                    if (GetWindowRect(this, out Rect fallback))
+                        return fallback;
+                    return placement.NormalPosition;
             }
         }
 
@@ -109,6 +117,7 @@ namespace FrigoTab {
             ShowNormal = 1,
             ShowMinimized = 2,
             ShowMaximized = 3,
+            Minimize = 6,
             Restore = 9
 
         }
@@ -159,6 +168,9 @@ namespace FrigoTab {
 
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect (WindowHandle hWnd, out Rect rect);
+
+        [DllImport("user32.dll")]
+        private static extern bool IsWindow (WindowHandle hWnd);
 
         [DllImport("user32.dll")]
         private static extern bool GetWindowPlacement (WindowHandle hWnd, ref WindowPlacement lpwndpl);
